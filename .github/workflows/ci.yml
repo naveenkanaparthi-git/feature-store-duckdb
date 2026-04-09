@@ -1,0 +1,34 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: |
+          pip install --upgrade pip
+          pip install -e ".[dev]" 2>/dev/null || pip install -r requirements.txt
+          pip install black ruff mypy pytest pytest-cov httpx
+      - name: Format
+        run: black src/ tests/ --check --line-length 88
+        continue-on-error: true
+      - name: Lint
+        run: ruff check src/ tests/
+        continue-on-error: true
+      - name: Type check
+        run: mypy src/ --ignore-missing-imports --no-strict-optional
+        continue-on-error: true
+      - name: Test
+        run: pytest tests/ -v --cov=src --cov-report=term-missing
+      - name: Coverage report
+        run: pytest tests/ --cov=src --cov-report=xml
+        continue-on-error: true
